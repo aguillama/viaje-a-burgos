@@ -354,12 +354,25 @@
             ]
           },
           {
-            time: "16:15", endTime: "17:45",
-            title: "Regreso a Burgos",
-            location: "Calle Las Infantas 2, 09001 Burgos",
-            type: "transport",
-            transport: "Coche · ~1h 30min",
-            notes: "Vuelta tranquila al Hostal Campus antes de que caiga la noche cerrada."
+            time: "16:15", endTime: "17:40",
+            title: "Regreso directo al Museo de la Evolución",
+            location: "Parking Museo de la Evolución, Paseo Sierra de Atapuerca, Burgos",
+            type: "parking",
+            transport: "Coche · ~1h 25min",
+            notes: "Parking subterráneo justo debajo del MEH. Aprovechad que ya es de noche para entrar directos."
+          },
+          {
+            time: "17:45", endTime: "19:45",
+            title: "Museo de la Evolución Humana (MEH)",
+            location: "Museo de la Evolución Humana, Paseo Sierra de Atapuerca, Burgos",
+            type: "culture",
+            price: "6€",
+            notes: "Sábados abierto hasta las 20:00 (último acceso 19:30). Aquí están los fósiles originales de Atapuerca ('Miguelón', Homo antecessor). Podéis sacar entrada combinada con Atapuerca.",
+            subStops: [
+              "Planta -1: Yacimientos de Atapuerca y fósiles originales ('Miguelón', Elvis, Homo antecessor)",
+              "Planta 0: Teoría de la evolución y galería de homínidos hiperrealistas",
+              "Al salir (19:45): a 5 min en coche del Hostal Campus o cena por el centro"
+            ]
           }
         ]
       },
@@ -441,8 +454,8 @@
         title: "Norte: Las Merindades",
         gastronomy: "Alubias rojas y asados en Frías",
         tips: "Salid a las 09:00 (~3h totales de coche). En Frías el Castillo cierra de 14:00 a 16:00: aprovechad ese tramo para comer con reserva y entrad puntual a las 16:00 antes de que anochezca.",
-        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Monasterio+de+Santa+Mar%C3%ADa+de+Rioseco/Puentedey,+Burgos/Fr%C3%ADas,+Burgos/Calle+Las+Infantas+2,+Burgos",
-        routeLabel: "Hostal Campus → Rioseco → Puentedey → Frías → Hostal Campus",
+        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Monasterio+de+Santa+Mar%C3%ADa+de+Rioseco/Puentedey,+Burgos/Tobera,+Burgos/Fr%C3%ADas,+Burgos/Calle+Las+Infantas+2,+Burgos",
+        routeLabel: "Hostal Campus → Rioseco → Puentedey → Tobera → Frías → Hostal",
         events: [
           {
             time: "09:00",
@@ -474,10 +487,25 @@
             ]
           },
           {
-            time: "13:45",
+            time: "13:10", endTime: "13:45",
+            title: "Cascadas de Tobera y Ermita en la roca",
+            location: "Ermita de Santa María de la Hoz, Tobera, Burgos",
+            type: "nature",
+            orderedRoute: true,
+            transport: "Coche · ~30 min desde Puentedey",
+            notes: "Parada obligatoria a solo 4 min (2,5 km) de Frías. Garganta estrecha con cascadas que en diciembre bajan llenas de agua.",
+            subStops: [
+              "Aparcad junto a la entrada del pueblo y subid a la Ermita de Santa María de la Hoz (encajada en la roca)",
+              "Cruzad el puente romano-medieval justo sobre la garganta del río Molinar",
+              "Bajad siguiendo el paseo de las cascadas por mitad del pueblo y volved al coche (25–30 min)"
+            ]
+          },
+          {
+            time: "13:50",
             title: "Parking de Frías",
             location: "Aparcamiento Frías, 09211 Frías, Burgos",
             type: "parking",
+            transport: "Coche · 4 min (2,5 km) desde Tobera",
             notes: "Aparcad en la parte baja/entrada del pueblo para evitar las cuestas estrechas y subid a pie al casco histórico."
           },
           {
@@ -626,11 +654,12 @@
         [/quintanar/i, "Quintanar de la Sierra"],
         [/rioseco|manzanedo/i, "Valle de Manzanedo"],
         [/puentedey/i, "Puentedey"],
+        [/tobera/i, "Tobera · Cascadas"],
         [/fr[ií]as/i, "Frías"],
         [/atapuerca|ibeas/i, "Atapuerca"],
         [/miraflores|fuentes blancas/i, "Miraflores"],
         [/huelgas|comp[aá]s/i, "Las Huelgas"],
-        [/burgos|catedral|mayor|libertad|esteban|castillo|lorenzo|espol[oó]n|sarmental|infantas/i, "Burgos"]
+        [/burgos|catedral|mayor|libertad|esteban|castillo|lorenzo|espol[oó]n|sarmental|infantas|evoluci[oó]n/i, "Burgos"]
       ];
       for (const [re, name] of map) if (re.test(loc)) return name;
       return "";
