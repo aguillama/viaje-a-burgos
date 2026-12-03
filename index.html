@@ -88,6 +88,21 @@
 
   <main class="max-w-lg mx-auto px-4 mt-4 space-y-4">
 
+    <!-- Buscador rápido de lugares, monumentos o restaurantes -->
+    <section class="relative">
+      <div class="relative flex items-center">
+        <svg class="w-4 h-4 text-burgos-pardo/70 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search-input" type="search" autocomplete="off"
+               placeholder="Buscar lugar, museo o restaurante (ej. Frías, Ojeda...)"
+               class="w-full bg-white border border-burgos-border focus:border-burgos-crimson focus:outline-none rounded-2xl py-2.5 pl-10 pr-9 text-xs text-stone-800 placeholder:text-stone-400 shadow-sm transition" />
+        <button id="search-clear-btn" onclick="clearSearch()" aria-label="Limpiar búsqueda"
+                class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-burgos-stone text-stone-500 hover:text-burgos-crimson flex items-center justify-center text-xs font-bold">
+          ✕
+        </button>
+      </div>
+      <div id="search-results" class="hidden mt-2 space-y-2"></div>
+    </section>
+
     <!-- Resumen limpio del día -->
     <section id="day-summary" class="bg-white rounded-2xl p-4 shadow-sm border border-burgos-border"></section>
 
@@ -812,7 +827,7 @@
         const isParking = ev.type === "parking";
 
         return `
-          <article onclick="${hasDetails ? `toggleExpand('${key}')` : ""}"
+          <article id="event-${key}" onclick="${hasDetails ? `toggleExpand('${key}')` : ""}"
             class="bg-white rounded-2xl border transition-all ${hasDetails ? "cursor-pointer" : ""} ${
               status === "urgent"
                 ? "border-burgos-crimson shadow-md"
@@ -951,6 +966,75 @@
       try { localStorage.setItem("burgos_checklist", JSON.stringify(checkedItems)); } catch (_) {}
       render();
     }
+
+    function normalizeText(str) {
+      return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("search-input");
+      input.value = "";
+      renderSearch("");
+    }
+
+    function jumpToEvent(dayIdx, evIdx) {
+      const key = `${dayIdx}-${evIdx}`;
+      activeDay = dayIdx;
+      expanded[key] = true;
+      clearSearch();
+      render();
+      setTimeout(() => {
+        const el = document.getElementById(`event-${key}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+    }
+
+    function renderSearch(query) {
+      const q = normalizeText(query.trim());
+      const clearBtn = document.getElementById("search-clear-btn");
+      const resultsEl = document.getElementById("search-results");
+      clearBtn.classList.toggle("hidden", !q);
+      if (!q) {
+        resultsEl.classList.add("hidden");
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      const hits = [];
+      tripData.forEach((day, dayIdx) => {
+        day.events.forEach((ev, evIdx) => {
+          const haystack = normalizeText([
+            ev.title, ev.location, ev.notes || "", (ev.subStops || []).join(" "), day.title
+          ].join(" "));
+          if (haystack.includes(q)) {
+            const matchedSub = (ev.subStops || []).find(s => normalizeText(s).includes(q));
+            hits.push({ day, dayIdx, ev, evIdx, matchedSub });
+          }
+        });
+      });
+
+      resultsEl.classList.remove("hidden");
+      if (hits.length === 0) {
+        resultsEl.innerHTML = `<div class="bg-white border border-burgos-border rounded-2xl p-3.5 text-xs text-stone-500 text-center">No hay coincidencias para "<strong>${query.trim()}</strong>" en el itinerario.</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = hits.map(({ day, dayIdx, ev, evIdx, matchedSub }) => `
+        <button onclick="jumpToEvent(${dayIdx}, ${evIdx})"
+                class="w-full text-left bg-white hover:bg-burgos-stone/50 border border-burgos-border hover:border-burgos-crimson rounded-2xl p-3 shadow-sm transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-burgos-crimson text-white">${day.date}</span>
+              <span class="text-[10px] font-mono font-bold text-stone-500">${ev.time}</span>
+            </div>
+            <p class="text-xs font-bold text-stone-900 truncate">${ev.title}</p>
+            ${matchedSub ? `<p class="text-[11px] text-burgos-pardo truncate mt-0.5">${matchedSub}</p>` : ""}
+          </div>
+          <span class="text-xs font-bold text-burgos-crimson shrink-0">Ir →</span>
+        </button>`).join("");
+    }
+
+    document.getElementById("search-input").addEventListener("input", (e) => renderSearch(e.target.value));
 
     document.getElementById("prev-day-btn").addEventListener("click", () => { if (activeDay > 0) selectDay(activeDay - 1); });
     document.getElementById("next-day-btn").addEventListener("click", () => { if (activeDay < tripData.length - 1) selectDay(activeDay + 1); });
