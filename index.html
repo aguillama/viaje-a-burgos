@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#8E1B24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Burgos" />
+  <title>Burgos · Guía de Viaje (4–8 Dic)</title>
+  <meta name="description" content="Itinerario práctico en coche y a pie por Burgos, Sad Hill, Cañón del Río Lobos, Lagunas de Neila, Las Merindades y Atapuerca." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgos: {
+              crimson: '#8E1B24',
+              crimsonDark: '#6E121A',
+              crimsonLight: '#FDF2F3',
+              pardo: '#5C4033',
+              pardoDark: '#3E2B22',
+              gold: '#C59B27',
+              goldLight: '#FBF6E8',
+              stone: '#F6F4EF',
+              border: '#E6E0D5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { background-color: #F6F4EF; color: #26201D; }
+  </style>
+</head>
+<body class="min-h-screen font-sans pb-10 antialiased selection:bg-burgos-crimson selection:text-white">
+
+  <!-- Cabecera institucional compacta + Selector de días integrado -->
+  <header id="app-header" class="sticky top-0 z-50 bg-burgos-crimson text-white shadow-md border-b-[3px] border-burgos-gold transition-colors duration-300">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3 mb-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Escudo/emblema minimalista de Burgos -->
+          <div class="w-8 h-8 rounded-lg bg-burgos-crimsonDark border border-burgos-gold/60 flex items-center justify-center shrink-0 shadow-inner">
+            <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none">
+              <polygon points="20,8 14,28 26,28" fill="#E0B544"/>
+              <polygon points="44,8 38,28 50,28" fill="#E0B544"/>
+              <path d="M14,28 H50 V52 H37 V42 A5,5 0 0,0 27,42 V52 H14 Z" fill="#E0B544"/>
+              <circle cx="32" cy="34" r="3" fill="#8E1B24"/>
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-extrabold tracking-tight leading-none">Burgos</h1>
+              <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/15 text-amber-200">04 – 08 Dic</span>
+              <span id="header-today-badge" class="hidden text-[9px] bg-burgos-gold text-burgos-pardoDark font-black px-1.5 py-0.5 rounded uppercase">Hoy</span>
+            </div>
+            <p class="text-[11px] text-white/75 truncate mt-0.5">Caput Castellae · Ruta en coche y a pie</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="install-pwa-btn" class="hidden text-[11px] font-bold bg-burgos-gold text-burgos-pardoDark px-2.5 py-1.5 rounded-lg shadow-sm active:scale-95 transition">
+            Instalar
+          </button>
+          <div class="bg-black/20 px-2.5 py-1 rounded-lg border border-white/15 text-right">
+            <div id="clock-time" class="text-sm font-mono font-bold leading-none">--:--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestañas de los 5 días siempre a mano -->
+      <div id="day-selector" class="grid grid-cols-5 gap-1.5"></div>
+    </div>
+  </header>
+
+  <!-- Aviso en vivo de siguiente parada (solo visible durante los días reales del viaje) -->
+  <div id="next-stop-banner" class="hidden max-w-lg mx-auto px-4 mt-3"></div>
+
+  <main class="max-w-lg mx-auto px-4 mt-4 space-y-4">
+
+    <!-- Resumen limpio del día -->
+    <section id="day-summary" class="bg-white rounded-2xl p-4 shadow-sm border border-burgos-border"></section>
+
+    <!-- Cronograma -->
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between px-0.5">
+        <h2 class="text-[11px] font-extrabold text-burgos-pardo uppercase tracking-wider">Itinerario del día</h2>
+        <button id="toggle-all-btn" onclick="toggleAllDetails()" class="text-[11px] font-semibold text-burgos-crimson hover:underline">
+          Desplegar todo
+        </button>
+      </div>
+      <div id="timeline" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Rutas completas del día en Maps -->
+    <section id="route-annex" class="hidden bg-burgos-pardoDark text-white rounded-2xl p-4 shadow-sm border border-burgos-pardo space-y-3"></section>
+
+    <!-- Accesos directos y Utilidades plegables -->
+    <section class="pt-1 space-y-2.5">
+      <h2 class="text-[11px] font-extrabold text-burgos-pardo uppercase tracking-wider px-0.5">Logística rápida</h2>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href="https://www.google.com/maps/dir/?api=1&destination=Calle+Las+Infantas+2+09001+Burgos" target="_blank" rel="noopener noreferrer"
+           class="bg-burgos-crimson hover:bg-burgos-crimsonDark text-white py-3 px-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-xs font-bold">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          <span>Ir al Hostal</span>
+        </a>
+        <a href="https://infocar.dgt.es/etraffic/" target="_blank" rel="noopener noreferrer"
+           class="bg-burgos-pardo hover:bg-burgos-pardoDark text-white py-3 px-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-xs font-bold">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+          <span>DGT / Nieve</span>
+        </a>
+      </div>
+
+      <!-- Acordeón: Alojamiento Hostal Campus -->
+      <div class="bg-white rounded-2xl border border-burgos-border overflow-hidden">
+        <button onclick="togglePanel('hostal')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+          <div class="min-w-0">
+            <span class="text-xs font-extrabold text-stone-900">Alojamiento · Hostal Campus</span>
+            <span class="block text-[11px] text-stone-500 truncate">C/ Las Infantas, 2 · Ref. 5466585070</span>
+          </div>
+          <svg id="chevron-hostal" class="w-4 h-4 text-stone-400 transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="panel-hostal" class="hidden px-4 pb-4 pt-1 border-t border-burgos-border/60 text-xs space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-burgos-stone rounded-xl p-2.5">
+              <span class="block text-[10px] font-bold uppercase text-stone-500">Check-in (Vie 04)</span>
+              <span class="font-bold text-stone-800">Desde las 13:00</span>
+            </div>
+            <div class="bg-burgos-stone rounded-xl p-2.5">
+              <span class="block text-[10px] font-bold uppercase text-stone-500">Check-out (Mar 08)</span>
+              <span class="font-bold text-stone-800">Antes de las 12:00</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1 text-stone-600">
+            <span>Confirmación: <strong class="font-mono text-stone-900">5466585070</strong></span>
+            <a href="tel:+34619012666" class="inline-flex items-center gap-1 font-bold text-burgos-crimson hover:underline">
+              Llamar: +34 619 01 26 66
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acordeón: Checklist Pre-Viaje -->
+      <div class="bg-white rounded-2xl border border-burgos-border overflow-hidden">
+        <button onclick="togglePanel('checklist')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-extrabold text-stone-900">Checklist Pre-Viaje</span>
+            <span id="checklist-progress-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-burgos-stone text-burgos-pardo">0/8</span>
+          </div>
+          <svg id="chevron-checklist" class="w-4 h-4 text-stone-400 transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="panel-checklist" class="hidden px-4 pb-4 pt-2 border-t border-burgos-border/60 space-y-2">
+          <div id="checklist-items" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegador de día al final de la página (estático, no flotante) -->
+    <nav class="bg-white border border-burgos-border rounded-2xl p-2 flex items-center justify-between shadow-sm">
+      <button id="prev-day-btn" class="px-3 py-2 flex items-center gap-1 text-xs font-bold text-burgos-pardo hover:text-burgos-crimson disabled:opacity-25 transition" aria-label="Día anterior">
+        <svg class="w-4 h-4 rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        <span>Anterior</span>
+      </button>
+      <div class="text-center">
+        <span id="nav-label" class="text-xs font-extrabold text-stone-800"></span>
+      </div>
+      <button id="next-day-btn" class="px-3 py-2 flex items-center gap-1 text-xs font-bold text-burgos-crimson hover:text-burgos-crimsonDark disabled:opacity-25 transition" aria-label="Día siguiente">
+        <span>Siguiente</span>
+        <svg class="w-4 h-4 -rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    const tripData = [
+      {
+        date: "Vie 04/12",
+        isoDate: "2026-12-04",
+        title: "Subida + Casco Histórico",
+        gastronomy: "Desayuno en ruta · Lechazo al mediodía y tapeo nocturno",
+        tips: "Sin idas y venidas al mediodía: dejad el coche en el centro y haced el check-in en el Hostal a las 18:15 (avisad antes por teléfono). San Esteban abre de tarde a las 16:00, así que subid primero al Castillo con luz y entrad a San Esteban al bajar.",
+        routeUrl: "https://www.google.com/maps/dir/Madrid/Parking+Plaza+Mayor,+Burgos/Arco+de+Santa+Mar%C3%ADa,+Burgos/Catedral+de+Burgos/Castillo+de+Burgos/Iglesia+de+San+Esteban,+Burgos/Calle+Las+Infantas+2,+Burgos",
+        routeLabel: "Madrid → Parking Centro → Casco histórico → Hostal Campus",
+        events: [
+          {
+            time: "07:30", endTime: "10:30",
+            title: "Salida de Madrid y desayuno en ruta",
+            location: "Autovía A-1, Aranda de Duero",
+            type: "transport",
+            transport: "A-1 · 2h 30min + 30min desayuno",
+            notes: "Saliendo a las 07:30 y parando 30 min a desayunar (Boceguillas o Aranda), llegáis a Burgos sobre las 10:30 con colchón antes de la Catedral."
+          },
+          {
+            time: "10:30",
+            title: "Parking Subterráneo Plaza Mayor",
+            location: "Parking Plaza Mayor, Plaza Mayor, 09003 Burgos",
+            type: "parking",
+            transport: "A pie · 5 min a la Catedral",
+            notes: "Parking subterráneo de pago en pleno centro. Ideal para dejar el coche al llegar y hacer todo el día a pie."
+          },
+          {
+            time: "11:00", endTime: "13:30",
+            title: "Free Tour Mañana · Ribera, Arco y Catedral",
+            location: "Paseo del Espolón, Burgos",
+            type: "culture",
+            price: "10€",
+            reserve: true,
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Parking+Plaza+Mayor,+Burgos&destination=Calle+Vitoria+5,+Burgos&waypoints=Estatua+del+Cid,+Burgos|Puente+de+Santa+Maria,+Burgos|Arco+de+Santa+Maria,+Burgos|Catedral+de+Burgos",
+            notes: "Recorrido circular llano (~1,5 km) pensado para entrar a la Catedral por su puerta más monumental sin repetir calles. Reservad la Catedral a las 11:30.",
+            subStops: [
+              "Salid del parking al Paseo del Espolón (salón arbolado junto al río y los Cuatro Reyes)",
+              "Plaza del Mío Cid (estatua ecuestre del Cid) y vista del Puente de San Pablo",
+              "Pasead junto al río Arlanzón hasta el Puente de Santa María",
+              "Cruzad el Arco de Santa María (entrad gratis a su sala principal, abre 11:00–14:00)",
+              "Plaza del Rey San Fernando y visita interior a la Catedral (~1h 45min: Papamoscas, Condestables, Claustro)",
+              "Salid por Plaza de Santa María y bajad 5 min a pie hacia C/ Vitoria o Plaza Mayor para comer"
+            ]
+          },
+          {
+            time: "13:45", endTime: "15:30",
+            title: "Comida tradicional (Lechazo / Morcilla)",
+            location: "Casa Ojeda, Calle Vitoria 5, Burgos",
+            type: "food",
+            reserve: true,
+            transport: "A pie · 5 min desde Catedral",
+            notes: "Sin mover el coche al mediodía ganáis casi 1h de margen. En puente es imprescindible reservar mesa con antelación.",
+            subStops: [
+              "Casa Ojeda (C/ Vitoria, 5): clásico histórico de morcilla y cuarto de lechazo",
+              "El Mesón del Cid (Plaza Santa María, 8): frente a la Catedral, sopas castellanas y asado",
+              "Asador San Lorenzo (C/ San Lorenzo, 7) o Casa Peña (C/ Fernán González)"
+            ]
+          },
+          {
+            time: "15:40", endTime: "18:00",
+            title: "Free Tour Tarde · Muralla, Castillo y San Esteban",
+            location: "Puerta del Sarmental, Burgos",
+            type: "viewpoint",
+            price: "3€",
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Plaza+Mayor,+Burgos&destination=Parking+Plaza+Mayor,+Burgos&waypoints=Puerta+del+Sarmental,+Burgos|Arco+de+San+Esteban,+Burgos|Castillo+de+Burgos|Mirador+del+Castillo,+Burgos|Iglesia+de+San+Esteban,+Burgos|Casa+del+Cordon,+Burgos",
+            transport: "Circular a pie · ~2,2 km",
+            notes: "Subida con luz natural al Castillo y bajada ya de noche viendo el Museo del Retablo bajo techo y la Casa del Cordón.",
+            subStops: [
+              "Desde Plaza Mayor cruzad a Llana de Afuera para ver la Puerta del Sarmental de la Catedral",
+              "Subid las escalinatas hasta cruzar el Arco mudéjar de San Esteban (s. XIV)",
+              "Coronad el Castillo de Burgos con luz natural (16:00–16:40)",
+              "Bajad unos metros al Mirador del Castillo para la panorámica de la Catedral al atardecer (~16:50)",
+              "Descended a la Iglesia de San Esteban – Museo del Retablo (17:00–17:45, ya bajo techo, 3€)",
+              "Bajad por C/ San Esteban hasta Plaza de la Libertad (fachada de la Casa del Cordón) y al parking"
+            ]
+          },
+          {
+            time: "18:15", endTime: "19:00",
+            title: "Check-in en Hostal Campus y descanso",
+            location: "Calle Las Infantas 2, 09001 Burgos",
+            type: "parking",
+            transport: "Coche · ~7 min desde el centro",
+            notes: "Avisad al Hostal Campus (+34 619 01 26 66) de que llegáis por la tarde. Revisad señales de zona azul (ORA) o preguntad en recepción al aparcar. Ref: 5466585070."
+          },
+          {
+            time: "20:30",
+            title: "Ruta de Tapeo · San Lorenzo y Sombrerería",
+            location: "Casa Pancho, Calle San Lorenzo 13, Burgos",
+            type: "food",
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Plaza+Mayor,+Burgos&destination=Plaza+Mayor,+Burgos&waypoints=Casa+Pancho,+Calle+San+Lorenzo+13,+Burgos|Meson+Los+Herreros,+Calle+San+Lorenzo+20,+Burgos|Cerveceria+El+Morito,+Calle+Sombrereria+26,+Burgos",
+            transport: "Ruta de pinchos · 450 m",
+            notes: "Recorrido en 'L' por las dos calles míticas de tapeo sin repetir tramo ni improvisar qué pedir.",
+            subStops: [
+              "Casa Pancho (C/ San Lorenzo, 13): pedid un 'cojonudo' (chorizo picante y huevo de codorniz)",
+              "Mesón Los Herreros (C/ San Lorenzo, 20, a 40 m): pedid 'la cojonuda' (morcilla de Burgos y pimiento)",
+              "La Favorita (C/ Avellanos, 8) o El Morito (C/ Sombrerería, 26): ración de champiñones, bravas o calamares",
+              "Cierre: paseo nocturno de 3 min desembocando en la Plaza Mayor y Catedral iluminada"
+            ]
+          }
+        ]
+      },
+      {
+        date: "Sáb 05/12",
+        isoDate: "2026-12-05",
+        title: "Sureste: Sad Hill y Río Lobos",
+        gastronomy: "Carnes a la brasa y cuchara en Ucero / Burgo de Osma",
+        tips: "Salida 08:30 para tener 2h 30min limpias en el Cañón del Río Lobos antes de comer a las 14:30. Reservad restaurante antes de entrar al cañón (dentro apenas hay cobertura).",
+        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Cementerio+de+Sad+Hill,+Contreras/Aparcamiento+Ermita+de+San+Bartolom%C3%A9,+Ucero/Calle+Las+Infantas+2,+Burgos",
+        routeLabel: "Hostal Campus → Sad Hill → Cañón del Río Lobos → Hostal Campus",
+        events: [
+          {
+            time: "08:30",
+            title: "Salida hacia el sureste",
+            location: "N-234 hacia Salas de los Infantes",
+            type: "transport",
+            transport: "Coche · ~1h hasta Sad Hill",
+            notes: "Salir a las 08:30 permite disfrutar el cañón con calma antes de comer."
+          },
+          {
+            time: "09:30", endTime: "10:40",
+            title: "Cementerio de Sad Hill",
+            location: "Cementerio de Sad Hill, Contreras, Burgos",
+            type: "parking",
+            notes: "Explanada de tierra junto al cementerio. Los últimos km son pista sin asfaltar: en diciembre puede haber barro, id despacio. Acceso libre.",
+            subStops: [
+              "Círculo empedrado central del duelo final de 'El bueno, el feo y el malo'",
+              "Más de 5.000 tumbas reconstruidas entre pinares",
+              "Panorámica del valle de Mirandilla"
+            ]
+          },
+          {
+            time: "10:40",
+            title: "Enlace hacia Soria / Ucero",
+            location: "Aparcamiento Ermita de San Bartolomé, Cañón del Río Lobos, Ucero",
+            type: "transport",
+            transport: "Coche · ~1h",
+            notes: "Ruta por San Leonardo de Yagüe hacia la entrada del Parque Natural."
+          },
+          {
+            time: "11:45", endTime: "14:15",
+            title: "Ruta a pie · Cañón del Río Lobos",
+            location: "Aparcamiento Ermita de San Bartolomé, Cañón del Río Lobos, Ucero",
+            type: "parking",
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Aparcamiento+Cueva+Negra,+Ucero&destination=Ermita+de+San+Bartolome,+Ucero",
+            notes: "Recorrido llano (~3,5 km ida y vuelta, 2h 30min sin prisas) siguiendo el orden exacto para no perderse la mejor foto.",
+            subStops: [
+              "Dejad el coche en el aparcamiento interior y tomad la senda llana junto al río y los nenúfares",
+              "Llegada a la pradera de la Ermita templaria de San Bartolomé (rosetón con estrella pentagonal)",
+              "Subid 3 min a pie a la Cueva Grande (detrás de la ermita): foto icónica desde dentro de la cueva",
+              "Si vais bien de hora, caminad 10 min más hacia el Colmenar de los Frailes y volved al coche",
+              "Al salir en coche hacia Ucero, parad 5 min en el Mirador de la Galiana (vista aérea del cañón)"
+            ]
+          },
+          {
+            time: "14:30", endTime: "16:00",
+            title: "Almuerzo en Ucero / Río Lobos",
+            location: "La Parrilla de San Bartolo, Ucero, Soria",
+            type: "food",
+            reserve: true,
+            notes: "Reservad antes de entrar al cañón por falta de cobertura móvil en el interior.",
+            subStops: [
+              "La Parrilla de San Bartolo (Ucero): carnes a la brasa, chuletón y embutidos",
+              "El Balcón del Cañón (Ucero): cocina casera, cuchara y brasa junto al río",
+              "Alternativa a 15 min: El Burgo de Osma (Casa Vallecas y torreznos de Soria)"
+            ]
+          },
+          {
+            time: "16:15", endTime: "17:45",
+            title: "Regreso a Burgos",
+            location: "Calle Las Infantas 2, 09001 Burgos",
+            type: "transport",
+            transport: "Coche · ~1h 30min",
+            notes: "Vuelta tranquila al Hostal Campus antes de que caiga la noche cerrada."
+          }
+        ]
+      },
+      {
+        date: "Dom 06/12",
+        isoDate: "2026-12-06",
+        title: "Lagunas de Neila + Miraflores",
+        gastronomy: "Guisos y setas en Quintanar de la Sierra",
+        tips: "DÍA FESTIVO. Revisad DGT/nieve antes de subir a Neila (1.900 m). Salid de Quintanar no más tarde de las 15:15 porque la Cartuja solo abre de tarde de 16:00 a 18:00.",
+        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Aparcamiento+Lagunas+de+Neila,+Neila/Quintanar+de+la+Sierra/Cartuja+de+Miraflores,+Burgos/Calle+Las+Infantas+2,+Burgos",
+        routeLabel: "Ruta A: Hostal → Lagunas de Neila → Quintanar → Cartuja de Miraflores",
+        extraRoutes: [
+          {
+            label: "Plan B (si hay nieve/cierre en Neila): Covarrubias → Silos → Cartuja de Miraflores",
+            url: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Covarrubias,+Burgos/Santo+Domingo+de+Silos,+Burgos/Cartuja+de+Miraflores,+Burgos"
+          }
+        ],
+        events: [
+          {
+            time: "09:00",
+            title: "Rumbo a la Sierra de Neila",
+            location: "Sierra de Neila, Burgos",
+            type: "transport",
+            transport: "Coche · ~1h 30min",
+            notes: "Subida de montaña con curvas. Comprobar estado del firme y cadenas en la web de la DGT."
+          },
+          {
+            time: "10:30", endTime: "13:00",
+            title: "Ruta a pie · Circo Glaciar de Neila",
+            location: "Aparcamiento Lagunas de Neila, Neila, Burgos",
+            type: "parking",
+            orderedRoute: true,
+            notes: "Recorrido circular corto (~2,5 km) adaptado a invierno. Con nieve/cierre en carretera activad el Plan B (Covarrubias + Silos).",
+            subStops: [
+              "Desde el aparcamiento tomad el desvío bajo hacia la Laguna de la Cascada (encajada bajo la pared rocosa)",
+              "Subid por la senda principal hasta la orilla de la Laguna Negra y la Laguna Larga (~1.900 m)",
+              "Asomaos al mirador natural del circo glaciar (evitad crestas altas si hay placas de hielo)",
+              "Descenso cómodo por la pista principal de vuelta al coche"
+            ]
+          },
+          {
+            time: "13:30", endTime: "15:00",
+            title: "Comida en Quintanar de la Sierra",
+            location: "Restaurante El Cenador, Plaza Mayor 5, Quintanar de la Sierra",
+            type: "food",
+            reserve: true,
+            notes: "Cocina serrana caliente tras bajar del puerto.",
+            subStops: [
+              "El Cenador (Plaza Mayor, 5): referente de la zona (guisos, setas y tortilla premiada)",
+              "Restaurante Las Mayas (Quintanar): menú casero contundente y raciones",
+              "En el propio Neila: Hotel Restaurante Villa Neila (platos de montaña)"
+            ]
+          },
+          {
+            time: "15:00",
+            title: "Regreso hacia Miraflores (límite 15:15)",
+            location: "Parque de Fuentes Blancas, Burgos",
+            type: "transport",
+            transport: "Coche · ~1h 15min",
+            notes: "No alarguéis la sobremesa más allá de las 15:15: la Cartuja cierra a las 18:00."
+          },
+          {
+            time: "16:20", endTime: "17:45",
+            title: "Cartuja de Miraflores",
+            location: "Parking Cartuja de Miraflores, Paseo Cartuja de Miraflores, Burgos",
+            type: "parking",
+            notes: "Horario domingo tarde: 16:00 a 18:00. Aparcamiento gratuito en la misma puerta y entrada con donativo.",
+            subStops: [
+              "Sepulcro de Juan II e Isabel de Portugal (Gil de Siloé)",
+              "Retablo mayor dorado con el primer oro de América",
+              "Tríptico del Calvario de Rogier van der Weyden"
+            ]
+          }
+        ]
+      },
+      {
+        date: "Lun 07/12",
+        isoDate: "2026-12-07",
+        title: "Norte: Las Merindades",
+        gastronomy: "Alubias rojas y asados en Frías",
+        tips: "Salid a las 09:00 (~3h totales de coche). En Frías el Castillo cierra de 14:00 a 16:00: aprovechad ese tramo para comer con reserva y entrad puntual a las 16:00 antes de que anochezca.",
+        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Monasterio+de+Santa+Mar%C3%ADa+de+Rioseco/Puentedey,+Burgos/Fr%C3%ADas,+Burgos/Calle+Las+Infantas+2,+Burgos",
+        routeLabel: "Hostal Campus → Rioseco → Puentedey → Frías → Hostal Campus",
+        events: [
+          {
+            time: "09:00",
+            title: "Salida hacia el Valle de Manzanedo",
+            location: "Valle de Manzanedo, Burgos",
+            type: "transport",
+            transport: "Coche · ~1h 05min"
+          },
+          {
+            time: "10:15", endTime: "11:30",
+            title: "Monasterio de Santa María de Rioseco",
+            location: "Monasterio de Santa María de Rioseco, Manzanedo, Burgos",
+            type: "parking",
+            notes: "Explanada de aparcamiento junto a las ruinas cistercienses. En lunes de invierno el acceso es libre y gratuito durante las horas de luz (donativo voluntario)."
+          },
+          {
+            time: "12:00", endTime: "13:00",
+            title: "Paseo estructurado por Puentedey",
+            location: "Parking Puentedey, 09569 Puentedey, Burgos",
+            type: "parking",
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Parking+Puentedey,+Burgos&destination=Mirador+de+San+Andres,+Puentedey&waypoints=Puente+Natural+de+Puentedey|Iglesia+de+San+Pelayo,+Puentedey",
+            notes: "Recorrido circular a pie de 45 min para ver el arco natural tanto desde el río como desde arriba.",
+            subStops: [
+              "Aparcad en la entrada y caminad a la base del río Nela para ver de frente el gigantesco puente de roca",
+              "Subid por las callejuelas sobre el propio arco hasta la Iglesia de San Pelayo y el Palacio de los Brizuela",
+              "Continuad 3 min hasta el Mirador de San Andrés (panorámica de todo el pueblo sobre el puente)",
+              "Bajad de vuelta al aparcamiento"
+            ]
+          },
+          {
+            time: "13:45",
+            title: "Parking de Frías",
+            location: "Aparcamiento Frías, 09211 Frías, Burgos",
+            type: "parking",
+            notes: "Aparcad en la parte baja/entrada del pueblo para evitar las cuestas estrechas y subid a pie al casco histórico."
+          },
+          {
+            time: "14:00", endTime: "15:50",
+            title: "Comida castellana en Frías",
+            location: "Restaurante A Fuego Lento, Frías, Burgos",
+            type: "food",
+            reserve: true,
+            notes: "Aprovechad el cierre de mediodía del Castillo (14:00–16:00) para comer con reserva.",
+            subStops: [
+              "Restaurante A Fuego Lento (casco histórico): alubias rojas, carrilleras y tarta de queso",
+              "Restaurante Ortiz (C/ del Mercado): asados en horno de leña y vistas",
+              "Restaurante El Albergue (junto al puente medieval): cordero y cochinillo"
+            ]
+          },
+          {
+            time: "16:00", endTime: "17:15",
+            title: "Free Tour a pie por Frías",
+            location: "Castillo de los Duques de Frías, Frías, Burgos",
+            type: "culture",
+            price: "2€",
+            orderedRoute: true,
+            walkUrl: "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Castillo+de+los+Duques+de+Frias&destination=Puente+Medieval+de+Frias&waypoints=Casas+Colgadas+de+Frias|Iglesia+de+San+Vicente,+Frias",
+            notes: "Recorrido circular empezando puntual a las 16:00 (reapertura del Castillo) antes del ocaso (~17:40).",
+            subStops: [
+              "16:00 Entrad al Castillo de los Duques de Frías y subid a la Torre del Homenaje (vistas 360°)",
+              "Recorred la calle principal sobre la roca hasta la explanada de la Iglesia de San Vicente",
+              "Por la calle baja trasera, contemplad desde abajo la fila de Casas Colgadas sobre la toba",
+              "Regresad al coche y parad 5 min en el Puente Medieval fortificado sobre el Ebro para la foto final"
+            ]
+          },
+          {
+            time: "17:15", endTime: "18:25",
+            title: "Vuelta a Burgos",
+            location: "Calle Las Infantas 2, 09001 Burgos",
+            type: "transport",
+            transport: "Coche · ~1h 10min",
+            notes: "Última noche en Burgos capital."
+          }
+        ]
+      },
+      {
+        date: "Mar 08/12",
+        isoDate: "2026-12-08",
+        title: "Atapuerca, Las Huelgas y Vuelta",
+        gastronomy: "Comida en Burgos o parada en Lerma / Aranda (A-1)",
+        tips: "FESTIVO: Las Huelgas abre de 10:30 a 15:00 pero cierra taquilla/acceso a las 14:00. Reservad Atapuerca a las 10:00 (dura 1h 30min) para llegar a Las Huelgas a las 12:15 con colchón. Si Atapuerca es a mediodía, invertid el orden.",
+        routeUrl: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Centro+de+Recepci%C3%B3n+de+Visitantes+de+Atapuerca,+Ibeas+de+Juarros/Monasterio+de+Santa+Mar%C3%ADa+la+Real+de+las+Huelgas,+Burgos/Madrid",
+        routeLabel: "Opción A (ideal): Hostal → Atapuerca (10:00) → Las Huelgas (12:15) → Madrid",
+        extraRoutes: [
+          {
+            label: "Opción B (si Atapuerca es a las 12:00/13:00): Las Huelgas (10:30) → Atapuerca → Madrid",
+            url: "https://www.google.com/maps/dir/Calle+Las+Infantas+2,+Burgos/Monasterio+de+Santa+Mar%C3%ADa+la+Real+de+las+Huelgas,+Burgos/Centro+de+Recepci%C3%B3n+de+Visitantes+de+Atapuerca,+Ibeas+de+Juarros/Madrid"
+          }
+        ],
+        events: [
+          {
+            time: "08:50", endTime: "09:10",
+            title: "Check-out en Hostal Campus",
+            location: "Calle Las Infantas 2, 09001 Burgos",
+            type: "parking",
+            notes: "Salida límite a las 12:00. Cargad las maletas en el coche a las 09:00 para no tener que volver."
+          },
+          {
+            time: "09:10", endTime: "09:40",
+            title: "Parking Yacimientos de Atapuerca",
+            location: "Centro de Recepción de Visitantes de Atapuerca, Ibeas de Juarros, Burgos",
+            type: "parking",
+            transport: "Coche · ~20-25 min (N-120)",
+            notes: "Aparcamiento gratuito junto al CAYAC (Ibeas). Revisad en vuestra entrada si el bus sale de Ibeas o del CAREX (Atapuerca pueblo) y llegad 20 min antes."
+          },
+          {
+            time: "10:00", endTime: "11:30",
+            title: "Yacimientos de Atapuerca",
+            location: "Centro de Recepción de Visitantes de Atapuerca, Ibeas de Juarros, Burgos",
+            type: "culture",
+            reserve: true,
+            notes: "Visita guiada (~1h 30min incluido bus lanzadera). Reserva obligatoria (tel. 947 42 10 00). Si solo hay pase a las 12:00/13:00, haced primero Las Huelgas a las 10:30."
+          },
+          {
+            time: "11:35", endTime: "12:05",
+            title: "Enlace hacia Las Huelgas",
+            location: "Plaza Compás, Burgos",
+            type: "transport",
+            transport: "Coche · ~25 min",
+            notes: "Regreso directo al oeste de Burgos (junto a la salida hacia la A-1)."
+          },
+          {
+            time: "12:15", endTime: "13:30",
+            title: "Monasterio de las Huelgas",
+            location: "Parking Monasterio de las Huelgas, Plaza Compás, 09001 Burgos",
+            type: "parking",
+            price: "7€",
+            reserve: true,
+            notes: "En festivo abre 10:30–15:00 (último acceso a las 14:00). Aparcamiento junto a la Plaza del Compás."
+          },
+          {
+            time: "14:00", endTime: "15:15",
+            title: "Comida de despedida",
+            location: "Mesón La Cueva, Burgos",
+            type: "food",
+            notes: "En Burgos o adelantando kilómetros por la A-1.",
+            subStops: [
+              "En Burgos: Mesón La Cueva o zona Hospital del Rey (cerca de Las Huelgas)",
+              "Truco anti-atasco (A-1): parar a comer en Lerma o Aranda de Duero quitándose ya 40-50 min de vuelta"
+            ]
+          },
+          {
+            time: "15:15", endTime: "17:45",
+            title: "Regreso en coche a Madrid",
+            location: "Madrid",
+            type: "transport",
+            transport: "A-1 · ~2h 30min",
+            notes: "Salir a primera hora de la tarde evita el pico de operación retorno."
+          }
+        ]
+      }
+    ];
+
+    const checklistDefs = [
+      { id: "res", label: "Reservas: Catedral (Vie 11:30), Atapuerca (Mar 10:00) y Las Huelgas (Mar 12:15)" },
+      { id: "hos", label: "Avisar a Hostal Campus (+34 619 01 26 66) del check-in a las 18:15 el viernes" },
+      { id: "rst", label: "Reservar mesas: Burgos (Vie), Ucero (Sáb), Quintanar (Dom) y Frías (Lun)" },
+      { id: "dgt", label: "Consultar DGT / nieve antes de subir a Lagunas de Neila" },
+      { id: "cad", label: "Cadenas o neumáticos de invierno revisados en el maletero" },
+      { id: "abr", label: "Ropa térmica por capas, gorro, guantes y calzado de senderismo" },
+      { id: "gas", label: "Depósito lleno antes de las rutas de Sad Hill y Las Merindades" },
+      { id: "pwr", label: "Powerbank cargado + soporte de coche para el móvil" }
+    ];
+
+    let activeDay = 0;
+    const expanded = {};
+    const openPanels = { hostal: false, checklist: false };
+    let checkedItems = {};
+    try {
+      checkedItems = JSON.parse(localStorage.getItem("burgos_checklist") || "{}");
+    } catch (_) {}
+
+    function cityFromLocation(loc) {
+      const map = [
+        [/aranda/i, "En ruta · A-1"],
+        [/madrid/i, "Madrid"],
+        [/sad hill|contreras|salas/i, "Sad Hill · Contreras"],
+        [/lobos|ucero/i, "Cañón Río Lobos"],
+        [/neila/i, "Sierra de Neila"],
+        [/quintanar/i, "Quintanar de la Sierra"],
+        [/rioseco|manzanedo/i, "Valle de Manzanedo"],
+        [/puentedey/i, "Puentedey"],
+        [/fr[ií]as/i, "Frías"],
+        [/atapuerca|ibeas/i, "Atapuerca"],
+        [/miraflores|fuentes blancas/i, "Miraflores"],
+        [/huelgas|comp[aá]s/i, "Las Huelgas"],
+        [/burgos|catedral|mayor|libertad|esteban|castillo|lorenzo|espol[oó]n|sarmental|infantas/i, "Burgos"]
+      ];
+      for (const [re, name] of map) if (re.test(loc)) return name;
+      return "";
+    }
+
+    function mapsUrl(q) {
+      return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q);
+    }
+
+    function getRealTripDay() {
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const idx = tripData.findIndex(t => t.isoDate === todayIso);
+      return idx >= 0 ? idx : null;
+    }
+
+    function minutesUntil(timeStr) {
+      const [hh, mm] = timeStr.split(":").map(Number);
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(hh, mm, 0, 0);
+      return Math.round((target - now) / 60000);
+    }
+
+    function formatTimeDiff(mins) {
+      if (mins <= 0) return "Ahora";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `En ${h}h ${m}min` : `En ${m} min`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-time").textContent =
+        String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    }
+
+    function areAllExpanded() {
+      const day = tripData[activeDay];
+      const expandableKeys = day.events
+        .map((ev, i) => ((ev.notes || (ev.subStops && ev.subStops.length)) ? `${activeDay}-${i}` : null))
+        .filter(Boolean);
+      return expandableKeys.length > 0 && expandableKeys.every(k => !!expanded[k]);
+    }
+
+    function toggleAllDetails() {
+      const day = tripData[activeDay];
+      const collapse = areAllExpanded();
+      day.events.forEach((ev, i) => {
+        if (ev.notes || (ev.subStops && ev.subStops.length)) {
+          expanded[`${activeDay}-${i}`] = !collapse;
+        }
+      });
+      render();
+    }
+
+    function togglePanel(name) {
+      openPanels[name] = !openPanels[name];
+      document.getElementById(`panel-${name}`).classList.toggle("hidden", !openPanels[name]);
+      document.getElementById(`chevron-${name}`).classList.toggle("rotate-180", openPanels[name]);
+    }
+
+    function render() {
+      const day = tripData[activeDay];
+      const realDay = getRealTripDay();
+      const isToday = realDay === activeDay;
+
+      document.getElementById("header-today-badge").classList.toggle("hidden", !isToday);
+
+      // Pestañas de días integradas en cabecera
+      document.getElementById("day-selector").innerHTML = tripData.map((d, idx) => {
+        const active = idx === activeDay;
+        const [dow, num] = d.date.split(" ");
+        const dayNum = num.split("/")[0];
+        return `
+          <button onclick="selectDay(${idx})" class="py-1.5 px-1 rounded-xl text-center transition-all relative ${
+            active
+              ? "bg-white text-burgos-crimson font-extrabold shadow-sm ring-2 ring-burgos-gold"
+              : "bg-black/20 text-white/85 hover:bg-black/30 font-semibold"
+          }">
+            <span class="block text-[9px] uppercase tracking-wider opacity-80 leading-none">${dow}</span>
+            <span class="block text-xs leading-tight mt-0.5">${dayNum}</span>
+          </button>`;
+      }).join("");
+
+      // Banner en vivo (solo si hoy es un día del viaje)
+      const bannerEl = document.getElementById("next-stop-banner");
+      let nextUp = null;
+      if (isToday) {
+        for (const ev of day.events) {
+          const mins = minutesUntil(ev.time);
+          if (mins > 0) { nextUp = { ev, mins }; break; }
+        }
+      }
+      if (isToday && nextUp) {
+        const urgent = nextUp.mins <= 15;
+        bannerEl.classList.remove("hidden");
+        bannerEl.innerHTML = `
+          <div class="px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 ${
+            urgent ? "bg-burgos-crimsonLight border-burgos-crimson text-burgos-crimson" : "bg-white border-burgos-gold text-stone-800"
+          }">
+            <div class="min-w-0">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider block opacity-75">Siguiente · ${nextUp.ev.time}</span>
+              <span class="text-xs font-bold truncate block">${nextUp.ev.title}</span>
+            </div>
+            <span class="text-xs font-extrabold shrink-0 px-2 py-1 rounded-lg ${urgent ? "bg-burgos-crimson text-white" : "bg-burgos-goldLight text-burgos-pardoDark"}">
+              ${formatTimeDiff(nextUp.mins)}
+            </span>
+          </div>`;
+      } else {
+        bannerEl.classList.add("hidden");
+      }
+
+      // Resumen compacto del día
+      const dayCost = day.events.reduce((acc, e) => {
+        if (!e.price) return acc;
+        const m = e.price.match(/(\d+)/);
+        return acc + (m ? parseInt(m[1], 10) : 0);
+      }, 0);
+      const resCount = day.events.filter(e => e.reserve).length;
+
+      document.getElementById("day-summary").innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-burgos-pardo">Día ${activeDay + 1} · ${day.date}</span>
+            <h2 class="text-base font-extrabold text-stone-900 leading-snug mt-0.5">${day.title}</h2>
+            <p class="text-xs text-stone-600 mt-0.5">${day.gastronomy}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-burgos-stone text-stone-700">${day.events.length} paradas</span>
+          ${dayCost > 0 ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-burgos-stone text-stone-700">Entradas ~${dayCost}€</span>` : ""}
+          ${resCount > 0 ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-burgos-crimsonLight text-burgos-crimson">${resCount} ${resCount === 1 ? "reserva" : "reservas"}</span>` : ""}
+        </div>
+        <div class="mt-3 pl-3 border-l-[3px] border-burgos-gold bg-burgos-goldLight/70 py-2 pr-3 rounded-r-xl text-[11px] leading-relaxed text-stone-700">
+          ${day.tips}
+        </div>`;
+
+      // Botón desplegar/plegar todo
+      document.getElementById("toggle-all-btn").textContent = areAllExpanded() ? "Plegar detalles" : "Desplegar todo";
+
+      // Cronograma limpio
+      document.getElementById("timeline").innerHTML = day.events.map((ev, idx) => {
+        const mins = isToday ? minutesUntil(ev.time) : 9999;
+        const status = !isToday ? "future" : mins < -30 ? "past" : mins <= 15 ? "urgent" : "future";
+        const key = `${activeDay}-${idx}`;
+        const isExp = !!expanded[key];
+        const hasDetails = !!(ev.notes || (ev.subStops && ev.subStops.length));
+        const city = cityFromLocation(ev.location);
+        const isParking = ev.type === "parking";
+
+        return `
+          <article onclick="${hasDetails ? `toggleExpand('${key}')` : ""}"
+            class="bg-white rounded-2xl border transition-all ${hasDetails ? "cursor-pointer" : ""} ${
+              status === "urgent"
+                ? "border-burgos-crimson shadow-md"
+                : status === "past"
+                  ? "border-burgos-border/60 opacity-60"
+                  : "border-burgos-border hover:border-burgos-pardo/40 shadow-sm"
+            }">
+            <div class="p-3.5 flex items-start gap-3">
+              <!-- Columna hora -->
+              <div class="w-12 shrink-0 text-left pt-0.5">
+                <span class="block text-xs font-extrabold font-mono text-stone-900 leading-none">${ev.time}</span>
+                ${ev.endTime ? `<span class="block text-[10px] font-mono text-stone-400 mt-1 leading-none">${ev.endTime}</span>` : ""}
+              </div>
+
+              <!-- Contenido central -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-[13px] font-bold text-stone-900 leading-snug">${ev.title}</h3>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  ${city ? `<span class="text-[10px] font-semibold text-burgos-pardo bg-burgos-stone px-2 py-0.5 rounded-md">${city}</span>` : ""}
+                  ${ev.orderedRoute ? `<span class="text-[10px] font-bold text-burgos-pardoDark bg-burgos-goldLight border border-burgos-gold/40 px-1.5 py-0.5 rounded-md">Ruta paso a paso</span>` : ""}
+                  ${ev.reserve ? `<span class="text-[10px] font-bold text-burgos-crimson bg-burgos-crimsonLight px-1.5 py-0.5 rounded-md">Reserva</span>` : ""}
+                  ${ev.price ? `<span class="text-[10px] font-semibold text-stone-600 bg-burgos-stone px-1.5 py-0.5 rounded-md">${ev.price}</span>` : ""}
+                  ${ev.transport ? `<span class="text-[10px] text-stone-500">${ev.transport}</span>` : ""}
+                </div>
+              </div>
+
+              <!-- Acción derecha (Maps directo + indicador desplegable) -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <a href="${mapsUrl(ev.location)}" target="_blank" rel="noopener noreferrer"
+                   onclick="event.stopPropagation()"
+                   aria-label="Cómo llegar en Google Maps"
+                   class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95 ${
+                     isParking
+                       ? "bg-burgos-crimson hover:bg-burgos-crimsonDark text-white shadow-sm"
+                       : "bg-burgos-stone hover:bg-stone-200 text-stone-700"
+                   }">
+                  <span>${isParking ? "Parking" : "Mapa"}</span>
+                  <span class="text-[10px]">↗</span>
+                </a>
+                ${hasDetails ? `
+                  <svg class="w-4 h-4 text-stone-400 transition-transform ${isExp ? "rotate-180 text-burgos-crimson" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                ` : ""}
+              </div>
+            </div>
+
+            ${isExp && hasDetails ? `
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t border-burgos-border/60 space-y-2.5 bg-burgos-stone/35 rounded-b-2xl">
+                ${ev.notes ? `<p class="text-xs leading-relaxed text-stone-700">${ev.notes}</p>` : ""}
+                ${ev.subStops && ev.subStops.length ? (
+                  ev.orderedRoute
+                    ? `<ol class="space-y-2">${ev.subStops.map((s, idxStep) => `
+                        <li class="flex items-start gap-2.5 text-xs text-stone-700">
+                          <span class="w-4 h-4 rounded-full bg-burgos-crimson text-white font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${idxStep + 1}</span>
+                          <span class="leading-snug">${s}</span>
+                        </li>`).join("")}</ol>`
+                    : `<ul class="space-y-1.5">${ev.subStops.map(s => `
+                        <li class="flex items-start gap-2 text-xs text-stone-600">
+                          <span class="w-1.5 h-1.5 rounded-full bg-burgos-gold mt-1.5 shrink-0"></span>
+                          <span class="leading-snug">${s}</span>
+                        </li>`).join("")}</ul>`
+                ) : ""}
+                ${ev.walkUrl ? `
+                  <a href="${ev.walkUrl}" target="_blank" rel="noopener noreferrer"
+                     onclick="event.stopPropagation()"
+                     class="inline-flex items-center justify-center gap-1.5 w-full bg-white hover:bg-burgos-goldLight border border-burgos-gold text-burgos-pardoDark font-bold text-xs py-2.5 px-3 rounded-xl transition active:scale-95 shadow-sm">
+                    <span>Abrir recorrido a pie paso a paso en Maps</span>
+                    <span>↗</span>
+                  </a>` : ""}
+              </div>` : ""}
+          </article>`;
+      }).join("");
+
+      // Rutas completas del día
+      const annex = document.getElementById("route-annex");
+      if (day.routeUrl || (day.extraRoutes && day.extraRoutes.length)) {
+        annex.classList.remove("hidden");
+        const extrasHtml = (day.extraRoutes || []).map(r => `
+          <div class="pt-3 border-t border-white/15 space-y-2">
+            <p class="text-xs text-white/85 leading-snug">${r.label}</p>
+            <a href="${r.url}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-1.5 w-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs py-2.5 rounded-xl transition active:scale-95">
+              <span>Ver ruta alternativa en Maps</span>
+              <span>↗</span>
+            </a>
+          </div>`).join("");
+
+        annex.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Ruta completa en Google Maps</span>
+          </div>
+          ${day.routeUrl ? `
+            <div class="space-y-2.5">
+              <p class="text-xs font-medium text-white/90 leading-snug">${day.routeLabel}</p>
+              <a href="${day.routeUrl}" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center gap-1.5 w-full bg-burgos-gold hover:brightness-105 text-burgos-pardoDark font-extrabold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-sm">
+                <span>Abrir ruta del día en Google Maps</span>
+                <span>↗</span>
+              </a>
+            </div>` : ""}
+          ${extrasHtml}`;
+      } else {
+        annex.classList.add("hidden");
+      }
+
+      // Checklist + contador
+      const doneCount = checklistDefs.filter(i => !!checkedItems[i.id]).length;
+      document.getElementById("checklist-progress-badge").textContent = `${doneCount}/${checklistDefs.length}`;
+      document.getElementById("checklist-items").innerHTML = checklistDefs.map(item => {
+        const checked = !!checkedItems[item.id];
+        return `
+          <div onclick="toggleCheck('${item.id}')" class="p-2.5 rounded-xl border flex items-center gap-3 cursor-pointer transition ${
+            checked ? "bg-burgos-stone/70 border-burgos-border" : "bg-white border-burgos-border hover:border-burgos-pardo/40"
+          }">
+            <div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+              checked ? "bg-burgos-crimson border-burgos-crimson text-white" : "border-stone-300"
+            }">
+              ${checked ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ""}
+            </div>
+            <span class="text-xs ${checked ? "line-through text-stone-400" : "text-stone-800 font-medium"}">${item.label}</span>
+          </div>`;
+      }).join("");
+
+      // Navegador inferior
+      document.getElementById("prev-day-btn").disabled = activeDay === 0;
+      document.getElementById("next-day-btn").disabled = activeDay === tripData.length - 1;
+      document.getElementById("nav-label").textContent = `Día ${activeDay + 1} de ${tripData.length} · ${day.date}`;
+    }
+
+    function selectDay(idx) { activeDay = idx; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    function toggleExpand(key) { expanded[key] = !expanded[key]; render(); }
+    function toggleCheck(id) {
+      checkedItems[id] = !checkedItems[id];
+      try { localStorage.setItem("burgos_checklist", JSON.stringify(checkedItems)); } catch (_) {}
+      render();
+    }
+
+    document.getElementById("prev-day-btn").addEventListener("click", () => { if (activeDay > 0) selectDay(activeDay - 1); });
+    document.getElementById("next-day-btn").addEventListener("click", () => { if (activeDay < tripData.length - 1) selectDay(activeDay + 1); });
+
+    // Soporte PWA Android (botón Instalar + Service Worker)
+    let deferredPrompt = null;
+    const installBtn = document.getElementById("install-pwa-btn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove("hidden");
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.add("hidden");
+    });
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const initialToday = getRealTripDay();
+    if (initialToday !== null) activeDay = initialToday;
+    updateClock();
+    render();
+    setInterval(() => { updateClock(); render(); }, 30000);
+  </script>
+</body>
+</html>
