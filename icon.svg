@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="crimson" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9B1B29"/>
+      <stop offset="100%" stop-color="#7A131E"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3D26B"/>
+      <stop offset="100%" stop-color="#C59B27"/>
+    </linearGradient>
+  </defs>
+  <!-- Fondo bandera de Burgos: franja superior roja carmesí, franja inferior parda -->
+  <rect width="512" height="512" rx="112" fill="url(#crimson)"/>
+  <path d="M0 336 H512 V400 A112 112 0 0 1 400 512 H112 A112 112 0 0 1 0 400 Z" fill="#5C4033"/>
+  <!-- Filete de oro divisorio -->
+  <rect x="0" y="328" width="512" height="12" fill="url(#gold)"/>
+  <!-- Silueta estilizada: agujas de la Catedral + almenas de Castilla en oro -->
+  <!-- Aguja izquierda -->
+  <polygon points="176,92 142,232 210,232" fill="url(#gold)"/>
+  <!-- Aguja derecha -->
+  <polygon points="336,92 302,232 370,232" fill="url(#gold)"/>
+  <!-- Cuerpo central almenado -->
+  <path d="M142,232 H204 V252 H224 V232 H246 V252 H266 V232 H288 V252 H308 V232 H370 V384 H292 V320 A36,36 0 0,0 220,320 V384 H142 Z" fill="url(#gold)"/>
+  <!-- Rosetón central carmesí -->
+  <circle cx="256" cy="274" r="20" fill="#7A131E"/>
+  <!-- Letra / inscripción minimalista -->
+  <text x="256" y="456" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="52" letter-spacing="6" fill="#F7F4EE">BURGOS</text>
+</svg>
